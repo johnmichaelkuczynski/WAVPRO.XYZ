@@ -96,8 +96,11 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 React + Vite frontend-only music visualizer app. Users upload MP3/WAV audio files and see real-time visualizations driven by the Web Audio API.
 
 - Entry: `src/main.tsx` → `src/App.tsx` → `src/pages/visualizer.tsx`
-- Uses Web Audio API `AnalyserNode` for real-time frequency and waveform data
-- Renders on HTML5 Canvas with four visualization modes: Frequency Bars, Waveform, Radial, and Particles
+- Visualization logic: `src/lib/visualizations.ts` — 13 setup/animate function pairs
+- Uses Web Audio API `AnalyserNode` for real-time frequency data (bass/mid/treble split)
+- Renders with Three.js WebGL — 13 visualization modes: Sphere, Cube, Torus, Octahedron, Dodecahedron, Torus Knot, Tetrahedron, Cylinder, Cone, Terrain, Galaxy, Tunnel, Pyramid
+- Video recording via canvas.captureStream() + MediaRecorder (MP4 preferred, WebM fallback)
+- WebGLRenderer created with `preserveDrawingBuffer: true` for recording support
 - No backend required — all processing happens client-side
 - Preview path: `/`
 

@@ -9,19 +9,45 @@ import {
   Circle,
   Square,
   Download,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import * as THREE from "three";
+import {
+  setupSphere, animateSphere,
+  setupCube, animateCube,
+  setupTorus, animateTorus,
+  setupOctahedron, animateOctahedron,
+  setupDodecahedron, animateDodecahedron,
+  setupTorusKnot, animateTorusKnot,
+  setupTetrahedron, animateTetrahedron,
+  setupCylinder, animateCylinder,
+  setupCone, animateCone,
+  setupTerrain, animateTerrain,
+  setupGalaxy, animateGalaxy,
+  setupTunnel, animateTunnel,
+  setupPyramid, animatePyramid,
+} from "../lib/visualizations";
 
-type VisualizerMode = "terrain" | "sphere" | "galaxy" | "tunnel";
+type VisualizerMode = "sphere" | "cube" | "torus" | "octahedron" | "dodecahedron" | "torusknot" | "tetrahedron" | "cylinder" | "cone" | "terrain" | "galaxy" | "tunnel" | "pyramid";
 
 const MODE_LABELS: Record<VisualizerMode, string> = {
-  terrain: "Terrain",
   sphere: "Sphere",
+  cube: "Cube",
+  torus: "Torus",
+  octahedron: "Octahedron",
+  dodecahedron: "Dodecahedron",
+  torusknot: "Torus Knot",
+  tetrahedron: "Tetrahedron",
+  cylinder: "Cylinder",
+  cone: "Cone",
+  terrain: "Terrain",
   galaxy: "Galaxy",
   tunnel: "Tunnel",
+  pyramid: "Pyramid",
 };
 
-const MODES: VisualizerMode[] = ["terrain", "sphere", "galaxy", "tunnel"];
+const MODES: VisualizerMode[] = ["sphere", "cube", "torus", "octahedron", "dodecahedron", "torusknot", "tetrahedron", "cylinder", "cone", "terrain", "galaxy", "tunnel", "pyramid"];
 
 export default function Visualizer() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -50,15 +76,21 @@ export default function Visualizer() {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const dragCountRef = useRef(0);
+  const [audioSessionId, setAudioSessionId] = useState(0);
+  const audioUrlRef = useRef<string | null>(null);
 
   const initAudio = useCallback((file: File) => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = "";
     }
-    cancelAnimationFrame(rafRef.current);
+
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+    }
 
     const url = URL.createObjectURL(file);
+    audioUrlRef.current = url;
     const audio = new Audio();
     audio.crossOrigin = "anonymous";
     audio.src = url;
@@ -97,6 +129,7 @@ export default function Visualizer() {
     setFileName(file.name);
     setHasAudio(true);
     setCurrentTime(0);
+    setAudioSessionId((prev) => prev + 1);
 
     audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
   }, []);
@@ -227,10 +260,22 @@ export default function Visualizer() {
     }
     meshesRef.current = [];
 
-    if (mode === "sphere") setupSphere(scene, camera, meshesRef);
-    else if (mode === "terrain") setupTerrain(scene, camera, meshesRef);
-    else if (mode === "galaxy") setupGalaxy(scene, camera, meshesRef);
-    else if (mode === "tunnel") setupTunnel(scene, camera, meshesRef);
+    const setupMap: Record<VisualizerMode, () => void> = {
+      sphere: () => setupSphere(scene, camera, meshesRef),
+      cube: () => setupCube(scene, camera, meshesRef),
+      torus: () => setupTorus(scene, camera, meshesRef),
+      octahedron: () => setupOctahedron(scene, camera, meshesRef),
+      dodecahedron: () => setupDodecahedron(scene, camera, meshesRef),
+      torusknot: () => setupTorusKnot(scene, camera, meshesRef),
+      tetrahedron: () => setupTetrahedron(scene, camera, meshesRef),
+      cylinder: () => setupCylinder(scene, camera, meshesRef),
+      cone: () => setupCone(scene, camera, meshesRef),
+      terrain: () => setupTerrain(scene, camera, meshesRef),
+      galaxy: () => setupGalaxy(scene, camera, meshesRef),
+      tunnel: () => setupTunnel(scene, camera, meshesRef),
+      pyramid: () => setupPyramid(scene, camera, meshesRef),
+    };
+    setupMap[mode]();
 
     const clock = clockRef.current;
     clock.start();
@@ -250,10 +295,22 @@ export default function Visualizer() {
       mid = mid / third / 255;
       treble = treble / (bufferLength - third * 2) / 255;
 
-      if (mode === "sphere") animateSphere(meshesRef, dataArray, bass, mid, treble, elapsed);
-      else if (mode === "terrain") animateTerrain(meshesRef, dataArray, bass, mid, treble, elapsed, camera);
-      else if (mode === "galaxy") animateGalaxy(meshesRef, dataArray, bass, mid, treble, elapsed, camera);
-      else if (mode === "tunnel") animateTunnel(meshesRef, dataArray, bass, mid, treble, elapsed, camera);
+      const animateMap: Record<VisualizerMode, () => void> = {
+        sphere: () => animateSphere(meshesRef, dataArray, bass, mid, treble, elapsed),
+        cube: () => animateCube(meshesRef, dataArray, bass, mid, treble, elapsed),
+        torus: () => animateTorus(meshesRef, dataArray, bass, mid, treble, elapsed),
+        octahedron: () => animateOctahedron(meshesRef, dataArray, bass, mid, treble, elapsed),
+        dodecahedron: () => animateDodecahedron(meshesRef, dataArray, bass, mid, treble, elapsed),
+        torusknot: () => animateTorusKnot(meshesRef, dataArray, bass, mid, treble, elapsed),
+        tetrahedron: () => animateTetrahedron(meshesRef, dataArray, bass, mid, treble, elapsed),
+        cylinder: () => animateCylinder(meshesRef, dataArray, bass, mid, treble, elapsed, camera),
+        cone: () => animateCone(meshesRef, dataArray, bass, mid, treble, elapsed),
+        terrain: () => animateTerrain(meshesRef, dataArray, bass, mid, treble, elapsed),
+        galaxy: () => animateGalaxy(meshesRef, dataArray, bass, mid, treble, elapsed, camera),
+        tunnel: () => animateTunnel(meshesRef, dataArray, bass, mid, treble, elapsed, camera),
+        pyramid: () => animatePyramid(meshesRef, dataArray, bass, mid, treble, elapsed, camera),
+      };
+      animateMap[mode]();
 
       renderer.render(scene, camera);
     };
@@ -271,10 +328,21 @@ export default function Visualizer() {
     return () => {
       cancelAnimationFrame(rafRef.current);
       window.removeEventListener("resize", onResize);
+      meshesRef.current.forEach((obj) => {
+        if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
+        const m = (obj as THREE.Mesh).material;
+        if (m) { if (Array.isArray(m)) m.forEach((mt) => mt.dispose()); else (m as THREE.Material).dispose(); }
+        obj.traverse((child) => {
+          if ((child as THREE.Mesh).geometry) (child as THREE.Mesh).geometry.dispose();
+          const cm = (child as THREE.Mesh).material;
+          if (cm) { if (Array.isArray(cm)) cm.forEach((mt) => mt.dispose()); else (cm as THREE.Material).dispose(); }
+        });
+      });
+      meshesRef.current = [];
       renderer.dispose();
       scene.clear();
     };
-  }, [hasAudio, mode]);
+  }, [hasAudio, mode, audioSessionId]);
 
   const onDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -331,18 +399,32 @@ export default function Visualizer() {
             Music Visualizer
           </h1>
           {hasAudio && (
-            <div className="flex gap-1">
-              {MODES.map((m) => (
-                <button
-                  key={m}
-                  onClick={() => setMode(m)}
-                  className={`px-3 py-1.5 text-xs rounded-full transition-all ${
-                    mode === m ? "bg-white/20 text-white" : "text-white/50 hover:text-white/80"
-                  }`}
-                >
-                  {MODE_LABELS[m]}
-                </button>
-              ))}
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => { const i = MODES.indexOf(mode); setMode(MODES[(i - 1 + MODES.length) % MODES.length]); }}
+                className="p-1.5 text-white/50 hover:text-white transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="flex gap-1 overflow-x-auto max-w-[500px] scrollbar-hide">
+                {MODES.map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setMode(m)}
+                    className={`px-3 py-1.5 text-xs rounded-full transition-all whitespace-nowrap ${
+                      mode === m ? "bg-white/20 text-white" : "text-white/50 hover:text-white/80"
+                    }`}
+                  >
+                    {MODE_LABELS[m]}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => { const i = MODES.indexOf(mode); setMode(MODES[(i + 1) % MODES.length]); }}
+                className="p-1.5 text-white/50 hover:text-white transition-colors"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           )}
         </header>
@@ -438,376 +520,3 @@ export default function Visualizer() {
   );
 }
 
-function setupSphere(
-  scene: THREE.Scene,
-  camera: THREE.PerspectiveCamera,
-  meshesRef: React.MutableRefObject<THREE.Object3D[]>,
-) {
-  camera.position.set(0, 0, 4);
-  camera.lookAt(0, 0, 0);
-
-  const geo = new THREE.IcosahedronGeometry(1.5, 5);
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0x8844ff,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.6,
-  });
-  const sphere = new THREE.Mesh(geo, mat);
-  scene.add(sphere);
-
-  const innerGeo = new THREE.IcosahedronGeometry(1.2, 3);
-  const innerMat = new THREE.MeshBasicMaterial({
-    color: 0x44aaff,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.3,
-  });
-  const inner = new THREE.Mesh(innerGeo, innerMat);
-  scene.add(inner);
-
-  const coreGeo = new THREE.SphereGeometry(0.3, 32, 32);
-  const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
-  const core = new THREE.Mesh(coreGeo, coreMat);
-  scene.add(core);
-
-  const particleCount = 2000;
-  const positions = new Float32Array(particleCount * 3);
-  const colors = new Float32Array(particleCount * 3);
-  for (let i = 0; i < particleCount; i++) {
-    const r = 2 + Math.random() * 6;
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(2 * Math.random() - 1);
-    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-    positions[i * 3 + 2] = r * Math.cos(phi);
-    const c = new THREE.Color().setHSL(0.7 + Math.random() * 0.3, 0.8, 0.6);
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
-  }
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  const pMat = new THREE.PointsMaterial({ size: 0.03, vertexColors: true, transparent: true, opacity: 0.7 });
-  const particles = new THREE.Points(pGeo, pMat);
-  scene.add(particles);
-
-  meshesRef.current = [sphere, inner, core, particles];
-}
-
-function animateSphere(
-  meshesRef: React.MutableRefObject<THREE.Object3D[]>,
-  _data: Uint8Array,
-  bass: number,
-  mid: number,
-  treble: number,
-  elapsed: number,
-) {
-  const [sphere, inner, core, particles] = meshesRef.current;
-  if (!sphere || !inner || !core) return;
-
-  const scale = 1 + bass * 0.8;
-  sphere.scale.setScalar(scale);
-  sphere.rotation.x = elapsed * 0.15 + bass * 0.5;
-  sphere.rotation.y = elapsed * 0.2;
-  (sphere as THREE.Mesh).material = (sphere as THREE.Mesh).material as THREE.MeshBasicMaterial;
-  ((sphere as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setHSL(
-    (0.75 + bass * 0.2 + elapsed * 0.02) % 1, 0.85, 0.55 + treble * 0.2
-  );
-
-  inner.scale.setScalar(1 + mid * 0.6);
-  inner.rotation.x = -elapsed * 0.1;
-  inner.rotation.z = elapsed * 0.12;
-  ((inner as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setHSL(
-    (0.55 + mid * 0.3 + elapsed * 0.01) % 1, 0.8, 0.5 + mid * 0.2
-  );
-
-  core.scale.setScalar(0.3 + bass * 0.5);
-  ((core as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.5 + bass * 0.5;
-
-  if (particles) {
-    particles.rotation.y = elapsed * 0.05;
-    particles.rotation.x = elapsed * 0.02;
-    (particles as THREE.Points).material = (particles as THREE.Points).material as THREE.PointsMaterial;
-    ((particles as THREE.Points).material as THREE.PointsMaterial).size = 0.02 + treble * 0.06;
-  }
-}
-
-function setupTerrain(
-  scene: THREE.Scene,
-  camera: THREE.PerspectiveCamera,
-  meshesRef: React.MutableRefObject<THREE.Object3D[]>,
-) {
-  camera.position.set(0, 3, 5);
-  camera.lookAt(0, 0, -5);
-
-  const geo = new THREE.PlaneGeometry(20, 30, 128, 128);
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0x8844ff,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.5,
-  });
-  const plane = new THREE.Mesh(geo, mat);
-  plane.rotation.x = -Math.PI / 2.5;
-  plane.position.y = -1;
-  plane.position.z = -5;
-  scene.add(plane);
-
-  const mirrorGeo = new THREE.PlaneGeometry(20, 30, 64, 64);
-  const mirrorMat = new THREE.MeshBasicMaterial({
-    color: 0x4488ff,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.2,
-  });
-  const mirror = new THREE.Mesh(mirrorGeo, mirrorMat);
-  mirror.rotation.x = Math.PI / 2.5;
-  mirror.position.y = 5;
-  mirror.position.z = -5;
-  scene.add(mirror);
-
-  const sunGeo = new THREE.SphereGeometry(1.5, 32, 32);
-  const sunMat = new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.9 });
-  const sun = new THREE.Mesh(sunGeo, sunMat);
-  sun.position.set(0, 2, -15);
-  scene.add(sun);
-
-  meshesRef.current = [plane, mirror, sun];
-}
-
-function animateTerrain(
-  meshesRef: React.MutableRefObject<THREE.Object3D[]>,
-  data: Uint8Array,
-  bass: number,
-  _mid: number,
-  treble: number,
-  elapsed: number,
-  _camera: THREE.PerspectiveCamera,
-) {
-  const [plane, mirror, sun] = meshesRef.current;
-  if (!plane) return;
-
-  const planeGeo = (plane as THREE.Mesh).geometry as THREE.BufferGeometry;
-  const positions = planeGeo.attributes.position;
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i);
-    const y = positions.getY(i);
-    const freqIdx = Math.floor(Math.abs(x) / 10 * data.length) % data.length;
-    const freq = data[freqIdx] / 255;
-    const wave = Math.sin(x * 0.5 + elapsed * 2) * Math.cos(y * 0.3 + elapsed) * (1 + bass * 3);
-    positions.setZ(i, wave * freq * 2);
-  }
-  positions.needsUpdate = true;
-
-  ((plane as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setHSL(
-    (0.75 + elapsed * 0.02) % 1, 0.8, 0.4 + bass * 0.3
-  );
-
-  if (mirror) {
-    const mGeo = (mirror as THREE.Mesh).geometry as THREE.BufferGeometry;
-    const mPos = mGeo.attributes.position;
-    for (let i = 0; i < mPos.count; i++) {
-      const x = mPos.getX(i);
-      const y = mPos.getY(i);
-      const wave = Math.sin(x * 0.3 + elapsed * 1.5) * Math.cos(y * 0.2 + elapsed * 0.8) * bass * 2;
-      mPos.setZ(i, wave);
-    }
-    mPos.needsUpdate = true;
-  }
-
-  if (sun) {
-    sun.scale.setScalar(1 + bass * 0.8);
-    ((sun as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setHSL(
-      (0.05 + treble * 0.1) % 1, 0.9, 0.5 + treble * 0.3
-    );
-  }
-}
-
-function setupGalaxy(
-  scene: THREE.Scene,
-  camera: THREE.PerspectiveCamera,
-  meshesRef: React.MutableRefObject<THREE.Object3D[]>,
-) {
-  camera.position.set(0, 3, 5);
-  camera.lookAt(0, 0, 0);
-
-  const count = 8000;
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
-  const arms = 5;
-
-  for (let i = 0; i < count; i++) {
-    const radius = Math.random() * 5;
-    const armAngle = ((i % arms) / arms) * Math.PI * 2;
-    const spin = radius * 1.2;
-    const randomX = (Math.random() - 0.5) * 0.5 * (1 + radius * 0.1);
-    const randomY = (Math.random() - 0.5) * 0.3;
-    const randomZ = (Math.random() - 0.5) * 0.5 * (1 + radius * 0.1);
-
-    positions[i * 3] = Math.cos(armAngle + spin) * radius + randomX;
-    positions[i * 3 + 1] = randomY;
-    positions[i * 3 + 2] = Math.sin(armAngle + spin) * radius + randomZ;
-
-    const c = new THREE.Color();
-    c.setHSL(0.6 + radius * 0.06, 0.9, 0.4 + Math.random() * 0.4);
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  const mat = new THREE.PointsMaterial({ size: 0.04, vertexColors: true, transparent: true, opacity: 0.9 });
-  const galaxy = new THREE.Points(geo, mat);
-  scene.add(galaxy);
-
-  const coreGeo = new THREE.SphereGeometry(0.2, 16, 16);
-  const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const core = new THREE.Mesh(coreGeo, coreMat);
-  scene.add(core);
-
-  meshesRef.current = [galaxy, core];
-}
-
-function animateGalaxy(
-  meshesRef: React.MutableRefObject<THREE.Object3D[]>,
-  _data: Uint8Array,
-  bass: number,
-  mid: number,
-  treble: number,
-  elapsed: number,
-  camera: THREE.PerspectiveCamera,
-) {
-  const [galaxy, core] = meshesRef.current;
-  if (!galaxy) return;
-
-  galaxy.rotation.y = elapsed * 0.1 + bass * 0.3;
-
-  const positions = (galaxy as THREE.Points).geometry.attributes.position as THREE.BufferAttribute;
-  const colors = (galaxy as THREE.Points).geometry.attributes.color as THREE.BufferAttribute;
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i);
-    const z = positions.getZ(i);
-    const dist = Math.sqrt(x * x + z * z);
-    const freqIdx = Math.floor((dist / 5) * 255) % 256;
-    const lift = (freqIdx < 128 ? bass : treble) * 0.5;
-    const baseY = (Math.random() - 0.5) * 0.01;
-    positions.setY(i, positions.getY(i) * 0.95 + (baseY + lift * Math.sin(elapsed + dist)) * 0.05);
-
-    const c = new THREE.Color();
-    c.setHSL((0.6 + dist * 0.06 + bass * 0.1 + elapsed * 0.01) % 1, 0.9, 0.4 + mid * 0.3);
-    colors.setXYZ(i, c.r, c.g, c.b);
-  }
-  positions.needsUpdate = true;
-  colors.needsUpdate = true;
-
-  ((galaxy as THREE.Points).material as THREE.PointsMaterial).size = 0.03 + bass * 0.08;
-
-  if (core) {
-    core.scale.setScalar(0.2 + bass * 1.0);
-  }
-
-  camera.position.x = Math.sin(elapsed * 0.15) * 5;
-  camera.position.z = Math.cos(elapsed * 0.15) * 5;
-  camera.position.y = 2 + Math.sin(elapsed * 0.1) * 1.5;
-  camera.lookAt(0, 0, 0);
-}
-
-function setupTunnel(
-  scene: THREE.Scene,
-  camera: THREE.PerspectiveCamera,
-  meshesRef: React.MutableRefObject<THREE.Object3D[]>,
-) {
-  camera.position.set(0, 0, 5);
-  camera.lookAt(0, 0, 0);
-
-  const rings: THREE.Mesh[] = [];
-  const ringCount = 40;
-  for (let i = 0; i < ringCount; i++) {
-    const geo = new THREE.TorusGeometry(1.5 + Math.random() * 0.5, 0.02, 8, 64);
-    const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color().setHSL(0.7 + (i / ringCount) * 0.3, 0.8, 0.5),
-      transparent: true,
-      opacity: 0.6,
-    });
-    const ring = new THREE.Mesh(geo, mat);
-    ring.position.z = -i * 1.2;
-    ring.rotation.x = Math.random() * 0.3;
-    ring.rotation.y = Math.random() * 0.3;
-    scene.add(ring);
-    rings.push(ring);
-  }
-
-  const count = 3000;
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const r = 1.2 + Math.random() * 0.8;
-    const z = -Math.random() * 50;
-    positions[i * 3] = Math.cos(angle) * r;
-    positions[i * 3 + 1] = Math.sin(angle) * r;
-    positions[i * 3 + 2] = z;
-    const c = new THREE.Color().setHSL(0.7 + Math.random() * 0.3, 0.9, 0.6);
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
-  }
-  const pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  const pMat = new THREE.PointsMaterial({ size: 0.03, vertexColors: true, transparent: true, opacity: 0.7 });
-  const particles = new THREE.Points(pGeo, pMat);
-  scene.add(particles);
-
-  meshesRef.current = [...rings, particles];
-}
-
-function animateTunnel(
-  meshesRef: React.MutableRefObject<THREE.Object3D[]>,
-  data: Uint8Array,
-  bass: number,
-  mid: number,
-  treble: number,
-  elapsed: number,
-  camera: THREE.PerspectiveCamera,
-) {
-  const objects = meshesRef.current;
-  const particles = objects[objects.length - 1] as THREE.Points;
-  const rings = objects.slice(0, -1) as THREE.Mesh[];
-
-  for (let i = 0; i < rings.length; i++) {
-    const ring = rings[i];
-    const freqIdx = Math.floor((i / rings.length) * data.length);
-    const val = data[freqIdx] / 255;
-
-    ring.position.z += 0.3 + bass * 0.5;
-    if (ring.position.z > 5) ring.position.z -= rings.length * 1.2;
-
-    const s = 1 + val * 1.5;
-    ring.scale.setScalar(s);
-    ring.rotation.z = elapsed * 0.5 + i * 0.1;
-    ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setHSL(
-      (0.7 + i * 0.008 + elapsed * 0.03) % 1, 0.85, 0.3 + val * 0.4
-    );
-    ((ring as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.3 + val * 0.7;
-  }
-
-  if (particles) {
-    const pos = particles.geometry.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < pos.count; i++) {
-      let z = pos.getZ(i) + 0.2 + bass * 0.3;
-      if (z > 5) z -= 55;
-      pos.setZ(i, z);
-    }
-    pos.needsUpdate = true;
-    (particles.material as THREE.PointsMaterial).size = 0.02 + treble * 0.06;
-  }
-
-  camera.position.x = Math.sin(elapsed * 0.3) * 0.3 * (1 + mid);
-  camera.position.y = Math.cos(elapsed * 0.2) * 0.3 * (1 + mid);
-  camera.lookAt(0, 0, -10);
-}
