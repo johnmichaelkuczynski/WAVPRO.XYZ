@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Music Visualizer"
+version = "1.0.0"
+id = "artifacts/music-visualizer"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 22068
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/music-visualizer run dev"
+
+[services.env]
+PORT = "22068"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/music-visualizer", "run", "build"]
+publicDir = "artifacts/music-visualizer/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
